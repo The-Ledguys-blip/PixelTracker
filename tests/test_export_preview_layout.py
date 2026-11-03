@@ -355,6 +355,11 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("if (m && isNewRepair) openWorkClockDialog(m);", html)
         self.assertIn("if (m) openWorkClockDialog(m);", html)
 
+        # Ook na het aanmaken van een nieuwe module (Toevoegen) verschijnt de popup.
+        self.assertIn("if (!batchOn) openWorkClockDialog(state.modules[id]);", html)
+        self.assertIn("if (!batch) openWorkClockDialog(state.modules[id]);", html)
+        self.assertIn("if (newRepairs.length > 0 && !batch) openWorkClockDialog(existingModule);", html)
+
         # Open start de klok, Afgerond stopt hem, en bij afsluiten/openen van
         # de app of database stopt een onderbroken klok automatisch.
         self.assertIn("if (m && startWorkClock(m)) {", html)

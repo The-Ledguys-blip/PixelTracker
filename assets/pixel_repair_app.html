@@ -1659,7 +1659,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.36 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.37 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2191,7 +2191,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.36 Beta';
+    const BUILD_VERSION = 'V3.0.37 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -4728,12 +4728,14 @@
     save();
     renderAll();
     refreshSessionViews();
+    // Er zijn reparaties bijgekomen: ook hier de werkklok aanbieden.
+    if (newRepairs.length > 0 && !batch) openWorkClockDialog(existingModule);
     if (batch) {
       document.getElementById('m_sn').value = incrementSerial(document.getElementById('m_sn').value);
       document.getElementById('m_name').focus();
     } else {
       document.getElementById('m_sn').value = '';
-      document.getElementById('m_sn').focus();
+      if (!workClockModalOverlay.classList.contains('show')) document.getElementById('m_sn').focus();
     }
     saveFormMemory();
   });
@@ -4756,12 +4758,13 @@
     selected.clear();
     save();
     renderAll();
+    if (!batch) openWorkClockDialog(state.modules[id]);
     if (batch) {
       document.getElementById('m_sn').value = incrementSerial(document.getElementById('m_sn').value);
       document.getElementById('m_name').focus();
     } else {
       document.getElementById('m_sn').value = '';
-      document.getElementById('m_sn').focus();
+      if (!workClockModalOverlay.classList.contains('show')) document.getElementById('m_sn').focus();
     }
     saveFormMemory();
   });
@@ -4876,6 +4879,9 @@
     previewRepairs = [];
     save();
     renderAll();
+    // Nieuwe module toegevoegd: meteen de werkklok aanbieden. In batchmodus
+    // (scanner) niet onderbreken; daar telt de popup na de laatste scan.
+    if (!batchOn) openWorkClockDialog(state.modules[id]);
     if (batchOn) {
       document.getElementById('m_sn').value = incrementSerial(sn);
       saveFormMemory();
@@ -4883,7 +4889,9 @@
     } else {
       document.getElementById('m_sn').value = '';
       saveFormMemory();
-      document.getElementById('m_sn').focus();
+      // De werkklok-popup neemt de focus over; het SN-veld niet focussen,
+      // anders wordt de nieuwe module meteen weer gedeselecteerd.
+      if (!workClockModalOverlay.classList.contains('show')) document.getElementById('m_sn').focus();
     }
   }
   document.getElementById('addModuleBtn').addEventListener('click', addModuleFromForm);
