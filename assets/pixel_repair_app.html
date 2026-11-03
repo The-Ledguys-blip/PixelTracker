@@ -436,6 +436,40 @@
   }
   .toolbar .spacer { flex: 1; }
   .zoom-wrap { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .work-clock-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-variant-numeric: tabular-nums; font-weight: 700;
+    background: var(--chip-bg); border: 1px solid var(--border-soft); color: var(--text);
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .work-clock-btn:hover { background: var(--hover-bg); }
+  .work-clock-btn.running {
+    background: rgba(22, 163, 74, .14); border-color: rgba(22, 163, 74, .55); color: #15803d;
+  }
+  body.dark .work-clock-btn.running { color: #4ade80; }
+  .work-clock-btn .wc-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block;
+    animation: wc-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes wc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .work-clock-modal { width: 440px; }
+  .work-clock-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .work-clock-close {
+    border: none; background: transparent; font-size: 16px; line-height: 1;
+    padding: 2px 6px; cursor: pointer; color: var(--text-muted);
+  }
+  .work-clock-close:hover { color: var(--text); }
+  .work-clock-module { margin-top: 2px; font-size: 12px; color: var(--text-muted); }
+  .work-clock-time {
+    margin-top: 10px; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+  }
+  .work-clock-time.running { color: #15803d; }
+  body.dark .work-clock-time.running { color: #4ade80; }
+  .work-clock-meta { margin-top: 4px; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .work-clock-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .work-clock-actions button { flex: 1 1 120px; }
+  .work-clock-hint { margin-top: 10px; font-size: 11px; color: var(--text-muted); line-height: 1.5; }
   .module-title { font-size: 14px; font-weight: 700; }
   .module-sub { font-size: 11px; color: var(--text-muted); }
   .module-status-tag {
@@ -1625,7 +1659,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.35 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.36 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -1717,6 +1751,10 @@
         <div class="module-sub" id="moduleSub"></div>
       </div>
       <div class="spacer"></div>
+      <button type="button" id="workClockBtn" class="work-clock-btn" title="Werkklok van de actieve module" disabled>
+        <span class="wc-dot" id="workClockDot" hidden aria-hidden="true"></span>
+        <span aria-hidden="true">&#9201;</span><span id="workClockBtnText">Werkklok</span>
+      </button>
       <div class="zoom-wrap">Zoom<input type="range" id="zoomRange" min="2" max="29" value="29"></div>
       <button id="clearSelBtn" disabled>Selectie wissen</button>
       <button id="addRepairBtn" class="primary" disabled>+ Reparatie (0 px)</button>
@@ -1772,7 +1810,7 @@
   <div class="moduletable-wrap">
   <table class="moduletable" id="allModulesTable">
     <thead>
-      <tr><th></th><th>Company</th><th>Tegel type</th><th>Afmeting</th><th>Locatie / SN</th><th>Reparaties</th><th>Open px</th><th>Laatst gewijzigd</th></tr>
+      <tr><th></th><th>Company</th><th>Tegel type</th><th>Afmeting</th><th>Locatie / SN</th><th>Reparaties</th><th>Open px</th><th>Werktijd</th><th>Laatst gewijzigd</th></tr>
     </thead>
     <tbody id="allModulesTbody"></tbody>
   </table>
@@ -2006,6 +2044,27 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="workClockModalOverlay">
+  <div class="modal work-clock-modal">
+    <div class="work-clock-head">
+      <h3>Werkklok</h3>
+      <button type="button" id="workClockCloseBtn" class="work-clock-close" title="Sluiten (de klok verandert niet)" aria-label="Sluiten">&#10005;</button>
+    </div>
+    <div class="work-clock-module" id="workClockModule"></div>
+    <div class="work-clock-time" id="workClockTime">0s</div>
+    <div class="work-clock-meta" id="workClockMeta"></div>
+    <div class="work-clock-actions">
+      <button type="button" id="workClockOpenBtn" class="primary">Open</button>
+      <button type="button" id="workClockDoneBtn">Afgerond</button>
+      <button type="button" id="workClockAddBtn">Voeg repair toe</button>
+    </div>
+    <div class="work-clock-hint">
+      <b>Open</b>: start de klok en houdt de reparatie open. <b>Afgerond</b>: stopt de klok, de reparaties zijn klaar.
+      <b>Voeg repair toe</b>: sluit dit venster, de klok blijft lopen.
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="recentFilesModalOverlay">
   <div class="modal">
     <h3>Recente files</h3>
@@ -2132,7 +2191,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.35 Beta';
+    const BUILD_VERSION = 'V3.0.36 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -2278,6 +2337,172 @@
       : sorted.length + ' werkdagen &middot; ' + days) +
       ' <span title="Vroegere reparaties hebben nog geen kloktijden. Vanaf nu worden uren automatisch gemeten.">(geschat)</span>';
   }
+  // ---------- Werkklok: gemeten werktijd per module ----------
+  // De klok loopt zolang de gebruiker aan een module werkt. Tijden worden per
+  // module bewaard (module.workClock) en reizen dus mee in het .ptdb-bestand.
+  const WORK_CLOCK_MAX_ENTRIES = 200;
+  // Eén doorlopende meting langer dan 12 uur is vrijwel zeker een vergeten klok.
+  const WORK_CLOCK_MAX_RUN_MS = 12 * 3600 * 1000;
+
+  function localDateKey(value) {
+    const d = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function sanitizeWorkClock(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const entries = (Array.isArray(raw.entries) ? raw.entries : [])
+      .filter(e => e && typeof e === 'object')
+      .map(e => ({
+        start: String(e.start || ''),
+        end: String(e.end || ''),
+        ms: Math.max(0, Number(e.ms) || 0)
+      }))
+      .filter(e => e.start && e.end && e.ms > 0)
+      .slice(-WORK_CLOCK_MAX_ENTRIES);
+    const startedAt = raw.running && raw.startedAt ? String(raw.startedAt) : null;
+    return {
+      running: !!startedAt,
+      startedAt,
+      totalMs: Math.max(0, Number(raw.totalMs) || 0),
+      lastDoneAt: raw.lastDoneAt ? String(raw.lastDoneAt) : null,
+      entries
+    };
+  }
+
+  function getWorkClock(module, create) {
+    if (!module) return null;
+    const raw = module.workClock;
+    if (raw && typeof raw === 'object' && typeof raw.running === 'boolean' && Array.isArray(raw.entries)) {
+      return raw;
+    }
+    const normalized = sanitizeWorkClock(raw);
+    if (normalized) {
+      module.workClock = normalized;
+      return normalized;
+    }
+    if (!create) return null;
+    const fresh = { running: false, startedAt: null, totalMs: 0, lastDoneAt: null, entries: [] };
+    module.workClock = fresh;
+    return fresh;
+  }
+
+  function workClockElapsedMs(clock) {
+    if (!clock) return 0;
+    let ms = clock.totalMs || 0;
+    if (clock.running && clock.startedAt) {
+      const started = Date.parse(clock.startedAt);
+      if (Number.isFinite(started)) {
+        ms += Math.max(0, Math.min(Date.now() - started, WORK_CLOCK_MAX_RUN_MS));
+      }
+    }
+    return ms;
+  }
+
+  function workClockTodayMs(clock) {
+    if (!clock) return 0;
+    const today = localDateKey(new Date());
+    let ms = 0;
+    (clock.entries || []).forEach(entry => {
+      if (localDateKey(entry.start) === today) ms += entry.ms || 0;
+    });
+    if (clock.running && clock.startedAt && localDateKey(clock.startedAt) === today) {
+      const started = Date.parse(clock.startedAt);
+      if (Number.isFinite(started)) ms += Math.max(0, Math.min(Date.now() - started, WORK_CLOCK_MAX_RUN_MS));
+    }
+    return ms;
+  }
+
+  // Compacte weergave: 0s / 12m / 1u 05m / 1:05:12 (met seconden).
+  function fmtClock(ms, withSeconds) {
+    const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (withSeconds) return `${h}:${pad(m)}:${pad(s)}`;
+    if (h > 0) return `${h}u ${pad(m)}m`;
+    if (m > 0) return `${m}m`;
+    return `${s}s`;
+  }
+
+  function workClockLabel(module) {
+    const clock = getWorkClock(module, false);
+    if (!clock) return '';
+    const elapsed = workClockElapsedMs(clock);
+    if (!elapsed) return '';
+    return (clock.running ? '&#9201; loopt ' : '&#9201; ') + fmtClock(elapsed, false);
+  }
+
+  function startWorkClock(module) {
+    const clock = getWorkClock(module, true);
+    if (!clock || clock.running) return false;
+    clock.running = true;
+    clock.startedAt = nowISO();
+    return true;
+  }
+
+  function stopWorkClock(module) {
+    const clock = getWorkClock(module, false);
+    if (!clock || !clock.running) return false;
+    const started = Date.parse(clock.startedAt);
+    const endedAt = Date.now();
+    const runMs = Number.isFinite(started)
+      ? Math.max(0, Math.min(endedAt - started, WORK_CLOCK_MAX_RUN_MS))
+      : 0;
+    clock.totalMs = Math.max(0, (clock.totalMs || 0) + runMs);
+    if (runMs > 0) {
+      clock.entries = Array.isArray(clock.entries) ? clock.entries : [];
+      clock.entries.push({ start: clock.startedAt, end: new Date(endedAt).toISOString(), ms: runMs });
+      if (clock.entries.length > WORK_CLOCK_MAX_ENTRIES) {
+        clock.entries = clock.entries.slice(-WORK_CLOCK_MAX_ENTRIES);
+      }
+    }
+    clock.running = false;
+    clock.startedAt = null;
+    clock.lastDoneAt = new Date(endedAt).toISOString();
+    return true;
+  }
+
+  // Telt de gemeten tijd van een tweede database mee bij het samenvoegen.
+  function mergeWorkClocks(target, source) {
+    const incoming = getWorkClock(source, false);
+    if (!incoming) return;
+    const clock = getWorkClock(target, true);
+    clock.totalMs = Math.max(0, (clock.totalMs || 0) + workClockElapsedMs(incoming));
+    clock.entries = (clock.entries || []).concat(incoming.entries || []);
+    if (clock.entries.length > WORK_CLOCK_MAX_ENTRIES) {
+      clock.entries = clock.entries.slice(-WORK_CLOCK_MAX_ENTRIES);
+    }
+    // Een lopende klok uit het tweede bestand kan niet doorlopen; de tijd tot
+    // nu zit al in totalMs.
+  }
+
+  // Na een crash of geforceerde afsluiting kan er nog een klok "lopen".
+  // Bij het opstarten/openen stoppen we die, zodat er geen nachten worden geteld.
+  function stopRunningWorkClocksInState(targetState) {
+    const target = targetState || state;
+    let changed = false;
+    Object.values((target && target.modules) || {}).forEach(module => {
+      const clock = getWorkClock(module, false);
+      if (clock && clock.running) {
+        stopWorkClock(module);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function recoverInterruptedWorkClocks() {
+    if (stopRunningWorkClocksInState()) save(true);
+  }
+
+  function stopAllRunningWorkClocks() {
+    if (stopRunningWorkClocksInState()) save(true);
+  }
+
   function slugify(value) {
     return String(value || '')
       .toLowerCase()
@@ -3318,6 +3543,8 @@
     resetSessionViewLimits();
     syncLibraryFromModules();
     renderLibraryPresetDropdowns();
+    // Een klok die in het bestand nog liep, hoort niet door te lopen na openen.
+    stopRunningWorkClocksInState();
     save(true);
     markManualSaveSnapshot();
     renderAll();
@@ -3373,6 +3600,12 @@
   };
 
   const startupRestoreState = load();
+  // Een klok die in de bewaarde sessie nog "loopt", is onderbroken door een
+  // crash of geforceerde afsluiting. Meteen stoppen, zodat er geen nachten
+  // worden meegeteld en de herstelde sessie niet met een oude klok verdergaat.
+  if (stopRunningWorkClocksInState(startupRestoreState)) {
+    writeStateSnapshot(JSON.stringify(startupRestoreState));
+  }
   const startupRestoreAvailable = sessionRestored || Object.keys(startupRestoreState.modules || {}).length > 0;
   const startupRestoreName = localStorage.getItem(CURRENT_SAVE_NAME_KEY) || startupRestoreState.saveName || '';
   let state = defaultState();
@@ -4193,6 +4426,7 @@
       m.height || 0,
       m.sn || '',
       (m.repairs || []).filter(isRepairRow).length,
+      m.workClock ? [m.workClock.running ? '1' : '0', m.workClock.totalMs || 0, m.workClock.lastDoneAt || ''].join(':') : '',
     ].join('~')).join('|') + '::q=' + dbSearchQuery + '::sess=' + (state.activeSessionId || 'all');
   }
 
@@ -4302,6 +4536,7 @@
       div.dataset.moduleId = m.id;
       const moduleRepairCount = activeSession ? getSessionFilteredRepairs(m.repairs || [], activeSession).filter(isRepairRow).length : (m.repairs || []).filter(isRepairRow).length;
       const moduleStatus = getModuleSessionBadge(m);
+      const clockLabel = workClockLabel(m);
       div.innerHTML = `
         <div style="min-width:0;flex:1;">
           <div class="mname">${escapeHtml(m.name)}${m.nonRepairable ? ' <span style="opacity:0.9;font-size:11px;font-weight:700;color:#e5e7eb;background:rgba(156,163,175,.22);padding:2px 6px;border-radius:999px;border:1px solid rgba(156,163,175,.55);">NON REPAIRABLE</span>' : ''}</div>
@@ -4309,7 +4544,7 @@
             <div class="mmeta">${m.company ? escapeHtml(m.company) + ' · ' : ''}${m.width}×${m.height}px${m.sn ? ' · ' + escapeHtml(m.sn) : ''}</div>
             <span class="module-session-badge ${moduleStatus.type}">${escapeHtml(moduleStatus.label)}</span>
           </div>
-          <div class="mmeta" style="font-size:11px;opacity:0.6;">${(m.updatedAt || '').slice(0, 16).replace('T', ' ')}</div>
+          <div class="mmeta" style="font-size:11px;opacity:0.6;">${(m.updatedAt || '').slice(0, 16).replace('T', ' ')}${clockLabel ? ' · ' + clockLabel : ''}</div>
         </div>
         <span class="mcount">${moduleRepairCount}</span>
       `;
@@ -5507,6 +5742,22 @@
       sessionModuleIds.forEach(id => { if (state.modules[id]) sModuleCount++; });
       const sWork = sessionWorkLabel(s, sRepairs);
       const workHint = sWork ? ` &middot; <span title="Pauzes langer dan 3 uur tellen niet mee">${sWork}</span>` : '';
+      // Gemeten werktijd (werkklok) van de modules in deze sessie, op de dagen
+      // waarop in deze sessie is gerepareerd.
+      let measuredMs = 0;
+      if (sRepairRows.length) {
+        const sDates = new Set(sRepairRows.map(r => String(r.date || '').slice(0, 10)).filter(Boolean));
+        sessionModuleIds.forEach(id => {
+          const clock = state.modules[id] ? getWorkClock(state.modules[id], false) : null;
+          if (!clock || !sDates.size) return;
+          (clock.entries || []).forEach(entry => {
+            if (sDates.has(localDateKey(entry.start))) measuredMs += entry.ms || 0;
+          });
+        });
+      }
+      const measuredHint = measuredMs > 0
+        ? ` &middot; <span title="Gemeten met de werkklok" style="color:#15803d;">&#9201; gemeten ${fmtClock(measuredMs)}</span>`
+        : '';
       const sReturns = returnsBySession[s.id] || [];
       const returnBadge = sReturns.length
         ? ` <span class="session-return-badge" title="Teruggekomen op dezelfde pixel: ${escapeHtml(sReturns.map(r => r.sn || r.name).join(', '))}">&#8635; Teruggekomen${sReturns.length > 1 ? ' (' + sReturns.length + ')' : ''}</span>`
@@ -5514,7 +5765,7 @@
       const cardCollapsed = largeDataset ? !sessionCardExpanded.has(s.id) : getSessionCollapsedSet().has(s.id);
       html += `<div style="padding:10px 12px;border:2px solid ${isActive ? "var(--accent)" : "var(--border-soft)"};border-radius:10px;margin-bottom:10px;background:${isActive ? "var(--active-bg)" : "transparent"};">`;
       html += `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">`;
-      html += `<span><button type="button" class="session-quick-toggle" style="vertical-align:middle;margin-right:6px;" data-toggle-card="${s.id}" title="${cardCollapsed ? "Sessie uitklappen" : "Sessie inklappen"}" aria-label="${cardCollapsed ? "Uitklappen" : "Inklappen"}">${cardCollapsed ? "&#9654;" : "&#9660;"}</button><strong style="font-size:14px;cursor:pointer;" title="Klik om te hernoemen" onclick="event.stopPropagation();window.__pixelTrackerRenameSession('${s.id}')">${escapeHtml(s.name)}</strong> <span class="hint" style="font-size:12px;">${getDateStr(s.createdAt)}${sessionClock(s) ? ' ' + sessionClock(s) : ''} &middot; ${sModuleCount} module${sModuleCount !== 1 ? "s" : ""} &middot; ${sRepairRows.length} reparatie${sRepairRows.length !== 1 ? "s" : ""}${workHint}</span>${returnBadge}${isActive ? ' <span style="color:var(--accent);font-size:12px;">&#9679; actief</span>' : ""}</span>`;
+      html += `<span><button type="button" class="session-quick-toggle" style="vertical-align:middle;margin-right:6px;" data-toggle-card="${s.id}" title="${cardCollapsed ? "Sessie uitklappen" : "Sessie inklappen"}" aria-label="${cardCollapsed ? "Uitklappen" : "Inklappen"}">${cardCollapsed ? "&#9654;" : "&#9660;"}</button><strong style="font-size:14px;cursor:pointer;" title="Klik om te hernoemen" onclick="event.stopPropagation();window.__pixelTrackerRenameSession('${s.id}')">${escapeHtml(s.name)}</strong> <span class="hint" style="font-size:12px;">${getDateStr(s.createdAt)}${sessionClock(s) ? ' ' + sessionClock(s) : ''} &middot; ${sModuleCount} module${sModuleCount !== 1 ? "s" : ""} &middot; ${sRepairRows.length} reparatie${sRepairRows.length !== 1 ? "s" : ""}${workHint}${measuredHint}</span>${returnBadge}${isActive ? ' <span style="color:var(--accent);font-size:12px;">&#9679; actief</span>' : ""}</span>`;
       html += `<div style="display:flex;gap:6px;">`;
       html += `<button class="small" onclick="event.stopPropagation();window.__pixelTrackerSetSession('${s.id}')">${isActive ? "Actief" : "Actief maken"}</button>`;
       html += `<button class="small" onclick="event.stopPropagation();window.__pixelTrackerExportSessionListingPdf('${s.id}')">Export A4</button>`;
@@ -6711,6 +6962,7 @@
         m.sn || '',
         sessionRepairs.length,
         openPx,
+        m.workClock ? [m.workClock.running ? '1' : '0', m.workClock.totalMs || 0].join(':') : '',
       ].join('~');
     }).join('|');
     if (!force && signature === renderCacheAllModulesSig) {
@@ -6724,6 +6976,8 @@
     mods.forEach(m => {
       const sessionRepairs = (m.repairs || []).filter(isRepairRow);
       const openPx = sessionRepairs.filter(r => r.status === 'Open').reduce((s, r) => s + (Array.isArray(r.pixels) ? r.pixels.length : 0), 0);
+      const clock = getWorkClock(m, false);
+      const clockMs = workClockElapsedMs(clock);
       const tr = document.createElement('tr');
       tr.dataset.moduleId = m.id;
       tr.innerHTML = `
@@ -6734,6 +6988,7 @@
         <td>${escapeHtml(m.sn || '—')}</td>
         <td>${sessionRepairs.length}</td>
         <td>${openPx}</td>
+        <td style="font-variant-numeric:tabular-nums;">${clockMs ? (clock.running ? '<span title="Werkklok loopt">&#9201; </span>' : '') + fmtClock(clockMs, false) : '—'}</td>
         <td>${(m.updatedAt || '').slice(0, 10)}</td>
       `;
       tr.addEventListener('click', (e) => {
@@ -7319,6 +7574,7 @@
     addBtn.textContent = locked ? 'Module non-repairable' : `+ Reparatie (${selected.size} px)`;
     addBtn.disabled = locked || selected.size === 0;
     clearBtn.disabled = locked || selected.size === 0;
+    updateWorkClockChip();
   }
 
   // ---------- Legend ----------
@@ -7671,6 +7927,7 @@
 
     if (repInitials) lastInitials = repInitials;
 
+    const isNewRepair = !editingRepairId;
     pushHistory();
     if (editingRepairId) {
       if (m) {
@@ -7700,7 +7957,129 @@
     save();
     repairModalOverlay.classList.remove('show');
     renderAll();
+    // Nieuwe reparatie toegevoegd: vraag meteen of de werkklok start of stopt.
+    if (m && isNewRepair) openWorkClockDialog(m);
   });
+  // ---------- Werkklok-popup (Open / Afgerond / Voeg repair toe) ----------
+  const workClockModalOverlay = document.getElementById('workClockModalOverlay');
+  const workClockModuleEl = document.getElementById('workClockModule');
+  const workClockTimeEl = document.getElementById('workClockTime');
+  const workClockMetaEl = document.getElementById('workClockMeta');
+  let workClockDialogModuleId = null;
+
+  function workClockDialogModule() {
+    return workClockDialogModuleId ? (state.modules[workClockDialogModuleId] || null) : null;
+  }
+
+  function renderWorkClockDialog() {
+    const m = workClockDialogModule();
+    if (!m) return;
+    const clock = getWorkClock(m, false);
+    const running = !!(clock && clock.running);
+    const elapsed = workClockElapsedMs(clock);
+    workClockModuleEl.textContent = (m.name || 'Module') + (m.sn ? ' · ' + m.sn : '');
+    workClockTimeEl.textContent = fmtClock(elapsed, true);
+    workClockTimeEl.classList.toggle('running', running);
+    const openRepairs = (m.repairs || []).filter(isRepairRow).filter(r => r.status === 'Open').length;
+    const since = running && clock.startedAt
+      ? new Date(clock.startedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    const parts = [
+      running ? 'Klok loopt sinds ' + since : 'Klok staat stil',
+      'totaal ' + fmtClock(elapsed, false),
+      'vandaag ' + fmtClock(workClockTodayMs(clock), false)
+    ];
+    if (openRepairs) parts.push(openRepairs + ' open reparatie' + (openRepairs === 1 ? '' : 's'));
+    workClockMetaEl.textContent = parts.join(' · ');
+  }
+
+  function refreshWorkClockViews() {
+    renderModuleList(true);
+    renderAllModulesTable(true);
+    updateWorkClockChip();
+  }
+
+  function openWorkClockDialog(module) {
+    if (!module || !state.modules[module.id]) return;
+    workClockDialogModuleId = module.id;
+    workClockModalOverlay.classList.add('show');
+    renderWorkClockDialog();
+  }
+
+  function closeWorkClockDialog() {
+    workClockModalOverlay.classList.remove('show');
+    workClockDialogModuleId = null;
+  }
+
+  function updateWorkClockChip() {
+    const btn = document.getElementById('workClockBtn');
+    const textEl = document.getElementById('workClockBtnText');
+    const dotEl = document.getElementById('workClockDot');
+    if (!btn || !textEl) return;
+    const m = activeModule();
+    const clock = m ? getWorkClock(m, false) : null;
+    const running = !!(clock && clock.running);
+    const elapsed = workClockElapsedMs(clock);
+    btn.disabled = !m;
+    btn.classList.toggle('running', running);
+    if (dotEl) dotEl.hidden = !running;
+    textEl.textContent = !m || !elapsed
+      ? 'Werkklok'
+      : (running ? fmtClock(elapsed, true) : fmtClock(elapsed, false));
+    btn.title = running
+      ? 'Werkklok loopt — klik voor Open / Afgerond / Voeg repair toe'
+      : 'Werkklok — klik om de tijd te starten of te bekijken';
+  }
+
+  document.getElementById('workClockBtn').addEventListener('click', () => {
+    const m = activeModule();
+    if (m) openWorkClockDialog(m);
+  });
+  document.getElementById('workClockCloseBtn').addEventListener('click', closeWorkClockDialog);
+  workClockModalOverlay.addEventListener('click', (e) => {
+    if (e.target.id === 'workClockModalOverlay') closeWorkClockDialog();
+  });
+  document.getElementById('workClockOpenBtn').addEventListener('click', () => {
+    const m = workClockDialogModule();
+    if (m && startWorkClock(m)) {
+      touchModule(m);
+      save();
+    }
+    closeWorkClockDialog();
+    refreshWorkClockViews();
+  });
+  document.getElementById('workClockDoneBtn').addEventListener('click', () => {
+    const m = workClockDialogModule();
+    if (m && stopWorkClock(m)) {
+      touchModule(m);
+      save();
+    }
+    closeWorkClockDialog();
+    refreshWorkClockViews();
+  });
+  document.getElementById('workClockAddBtn').addEventListener('click', () => {
+    const m = workClockDialogModule();
+    // Popup sluit, maar de klok blijft (of gaat) lopen.
+    if (m && startWorkClock(m)) {
+      touchModule(m);
+      save();
+    }
+    closeWorkClockDialog();
+    refreshWorkClockViews();
+  });
+
+  // Eén tik per seconde: alleen de actieve chip en een open popup verversen.
+  setInterval(() => {
+    if (workClockModalOverlay.classList.contains('show')) renderWorkClockDialog();
+    const m = activeModule();
+    const clock = m ? getWorkClock(m, false) : null;
+    if (clock && clock.running) updateWorkClockChip();
+  }, 1000);
+
+  // Bij het sluiten van de app stopt de klok, zodat downtime nooit wordt geteld.
+  window.addEventListener('pagehide', stopAllRunningWorkClocks);
+  window.addEventListener('beforeunload', stopAllRunningWorkClocks);
+
   // ---------- Sneltoetsen voor veelgebruikte reparaties ----------
   function quickAddRepair(type, color) {
     const m = activeModule();
@@ -7722,6 +8101,8 @@
     }
     save();
     renderAll();
+    // Ook bij sneltoets-reparaties meteen de werkklok vragen.
+    if (m) openWorkClockDialog(m);
   }
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
@@ -7792,6 +8173,10 @@
     }
     if (noteModalOverlay.classList.contains('show')) {
       noteModalOverlay.classList.remove('show');
+      return;
+    }
+    if (workClockModalOverlay.classList.contains('show')) {
+      closeWorkClockDialog();
       return;
     }
     if (selected.size > 0) {
@@ -8192,7 +8577,7 @@
               ? r.pixels.filter(p => Array.isArray(p) && p.length >= 2).map(p => [Number(p[0]), Number(p[1])])
               : []
           }));
-        modules[id] = { ...m, id, repairs, updatedAt: m.updatedAt || nowISO() };
+        modules[id] = { ...m, id, repairs, updatedAt: m.updatedAt || nowISO(), workClock: sanitizeWorkClock(m.workClock) };
       });
     }
     const sessions = (Array.isArray(src.sessions) ? src.sessions : [])
@@ -8333,7 +8718,11 @@
         bRepairMap.set(r.id, rid);
         target.repairs.push(copy);
       });
-      if (duplicateId && targetId === duplicateId) target.updatedAt = nowISO();
+      if (duplicateId && targetId === duplicateId) {
+        target.updatedAt = nowISO();
+        // Gemeten werktijd van beide databases bij elkaar optellen.
+        mergeWorkClocks(target, m);
+      }
     });
 
     // 5) Sessies overnemen, met hermapte module- en reparatie-id's.
@@ -8497,6 +8886,8 @@
     setCurrentDatabasePath('');
     setAutoSaveEnabled(true);
     if (window.__pixelTrackerDesktop) openDesktopScheme('resetdbpath');
+    // Een klok die in een van de bronbestanden liep, mag niet doorlopen.
+    stopRunningWorkClocksInState();
     save(true);
     syncLibraryFromModules();
     renderLibraryPresetDropdowns();
@@ -9668,6 +10059,8 @@
       setCurrentDatabasePath('');
     }
     if (startupRestoreName) setAutoSaveEnabled(true);
+    // Een klok die nog liep bij het afsluiten, mag na herstel niet doorlopen.
+    if (stopRunningWorkClocksInState()) save(true);
     markManualSaveSnapshot();
     document.getElementById('startupChoiceOverlay').classList.remove('show');
     renderAll(true);
@@ -9685,6 +10078,7 @@
     renderRepairTable(!!force);
     renderSessionMenuHint();
     updateToolbar();
+    updateWorkClockChip();
   }
 
   syncLibraryFromModules();
@@ -9692,6 +10086,7 @@
   applyFormMemory();
   renderUserDropdown();
   renderSessionMenuHint();
+  recoverInterruptedWorkClocks();
   renderAll();
   showStartupChoice();
   try {

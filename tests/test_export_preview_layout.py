@@ -314,5 +314,63 @@ class ExportPreviewLayoutTests(unittest.TestCase):
         self.assertIn("presets: db.library.modulePresets.length,", html)
 
 
+class WorkClockContractTests(unittest.TestCase):
+    def test_work_clock_popup_and_storage_contract(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        html = (repo_root / "assets" / "pixel_repair_app.html").read_text(encoding="utf-8")
+
+        # Popup met de drie opties en de chip in de toolbar.
+        for element_id in (
+            "workClockBtn",
+            "workClockBtnText",
+            "workClockModalOverlay",
+            "workClockOpenBtn",
+            "workClockDoneBtn",
+            "workClockAddBtn",
+            "workClockCloseBtn",
+            "workClockTime",
+            "workClockMeta",
+        ):
+            self.assertIn(f'id="{element_id}"', html)
+
+        # De klok leeft per module en reist mee in het .ptdb-bestand.
+        for name in (
+            "sanitizeWorkClock",
+            "getWorkClock",
+            "workClockElapsedMs",
+            "workClockTodayMs",
+            "fmtClock",
+            "startWorkClock",
+            "stopWorkClock",
+            "mergeWorkClocks",
+            "stopRunningWorkClocksInState",
+        ):
+            self.assertIn(f"function {name}(", html)
+        self.assertIn("workClock: sanitizeWorkClock(m.workClock)", html)
+        self.assertIn("mergeWorkClocks(target, m);", html)
+        self.assertIn("const WORK_CLOCK_MAX_RUN_MS", html)
+
+        # Nieuwe reparaties openen de popup; bewerken niet.
+        self.assertIn("const isNewRepair = !editingRepairId;", html)
+        self.assertIn("if (m && isNewRepair) openWorkClockDialog(m);", html)
+        self.assertIn("if (m) openWorkClockDialog(m);", html)
+
+        # Open start de klok, Afgerond stopt hem, en bij afsluiten/openen van
+        # de app of database stopt een onderbroken klok automatisch.
+        self.assertIn("if (m && startWorkClock(m)) {", html)
+        self.assertIn("if (m && stopWorkClock(m)) {", html)
+        self.assertIn("window.addEventListener('pagehide', stopAllRunningWorkClocks);", html)
+        self.assertIn("window.addEventListener('beforeunload', stopAllRunningWorkClocks);", html)
+        self.assertIn("if (stopRunningWorkClocksInState()) save(true);", html)
+        self.assertIn("if (stopRunningWorkClocksInState(startupRestoreState)) {", html)
+        self.assertIn("stopRunningWorkClocksInState();\n    save(true);", html)
+
+        # Weergave: badge op de modulekaart, kolom in de tabel en gemeten tijd
+        # op de sessiekaart.
+        self.assertIn("const clockLabel = workClockLabel(m);", html)
+        self.assertIn("<th>Werktijd</th>", html)
+        self.assertIn("&#9201; gemeten ${fmtClock(measuredMs)}", html)
+
+
 if __name__ == "__main__":
     unittest.main()
