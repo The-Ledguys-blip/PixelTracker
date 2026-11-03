@@ -350,15 +350,27 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("mergeWorkClocks(target, m);", html)
         self.assertIn("const WORK_CLOCK_MAX_RUN_MS", html)
 
-        # Nieuwe reparaties openen de popup; bewerken niet.
+        # Nieuwe reparaties openen de popup; bewerken niet. Loopt de klok al,
+        # dan blijft die doorlopen zonder dat de popup opnieuw verschijnt.
         self.assertIn("const isNewRepair = !editingRepairId;", html)
-        self.assertIn("if (m && isNewRepair) openWorkClockDialog(m);", html)
-        self.assertIn("if (m) openWorkClockDialog(m);", html)
+        self.assertIn("if (m && isNewRepair && !isWorkClockRunning(m)) openWorkClockDialog(m);", html)
+        self.assertIn("if (m && !isWorkClockRunning(m)) openWorkClockDialog(m);", html)
+        self.assertIn("function isWorkClockRunning(module)", html)
 
         # Ook na het aanmaken van een nieuwe module (Toevoegen) verschijnt de popup.
         self.assertIn("if (!batchOn) openWorkClockDialog(state.modules[id]);", html)
         self.assertIn("if (!batch) openWorkClockDialog(state.modules[id]);", html)
-        self.assertIn("if (newRepairs.length > 0 && !batch) openWorkClockDialog(existingModule);", html)
+        self.assertIn(
+            "if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) openWorkClockDialog(existingModule);",
+            html,
+        )
+
+        # Een nieuwe module stopt een nog lopende klok automatisch.
+        self.assertEqual(html.count("stopRunningWorkClocksInState();"), 4)
+
+        # Modulelijst: groen blok zolang de werkklok loopt, anders roze (actief).
+        self.assertIn("(clockRunning ? ' clock-running' : '')", html)
+        self.assertIn(".module-item.clock-running,", html)
 
         # Open start de klok, Afgerond stopt hem, en bij afsluiten/openen van
         # de app of database stopt een onderbroken klok automatisch.

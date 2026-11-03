@@ -390,6 +390,16 @@
   }
   .module-item:hover { background: var(--hover-bg); }
   .module-item.active { border-color: var(--accent); background: var(--active-bg); }
+  /* Een module waarvan de werkklok loopt, krijgt een groen blok in plaats van roze. */
+  .module-item.clock-running,
+  .module-item.active.clock-running {
+    border-color: rgba(22, 163, 74, .55);
+    background: rgba(22, 163, 74, .12);
+  }
+  body.dark .module-item.clock-running,
+  body.dark .module-item.active.clock-running {
+    background: rgba(22, 163, 74, .18);
+  }
   .module-item .mname { font-weight: 600; font-size: 12px; }
   .module-item .mmeta { font-size: 10.5px; color: var(--text-muted); }
   .module-item .mcount {
@@ -1659,7 +1669,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.37 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.38 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2191,7 +2201,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.37 Beta';
+    const BUILD_VERSION = 'V3.0.38 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -2434,6 +2444,11 @@
     const elapsed = workClockElapsedMs(clock);
     if (!elapsed) return '';
     return (clock.running ? '&#9201; loopt ' : '&#9201; ') + fmtClock(elapsed, false);
+  }
+
+  function isWorkClockRunning(module) {
+    const clock = getWorkClock(module, false);
+    return !!(clock && clock.running);
   }
 
   function startWorkClock(module) {
@@ -4532,7 +4547,8 @@
     list.innerHTML = '';
     mods.forEach(m => {
       const div = document.createElement('div');
-      div.className = 'module-item' + (m.id === state.activeId ? ' active' : '');
+      const clockRunning = isWorkClockRunning(m);
+      div.className = 'module-item' + (m.id === state.activeId ? ' active' : '') + (clockRunning ? ' clock-running' : '');
       div.dataset.moduleId = m.id;
       const moduleRepairCount = activeSession ? getSessionFilteredRepairs(m.repairs || [], activeSession).filter(isRepairRow).length : (m.repairs || []).filter(isRepairRow).length;
       const moduleStatus = getModuleSessionBadge(m);
@@ -4728,8 +4744,8 @@
     save();
     renderAll();
     refreshSessionViews();
-    // Er zijn reparaties bijgekomen: ook hier de werkklok aanbieden.
-    if (newRepairs.length > 0 && !batch) openWorkClockDialog(existingModule);
+    // Er zijn reparaties bijgekomen: ook hier de werkklok aanbieden, tenzij die al loopt.
+    if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) openWorkClockDialog(existingModule);
     if (batch) {
       document.getElementById('m_sn').value = incrementSerial(document.getElementById('m_sn').value);
       document.getElementById('m_name').focus();
@@ -4746,6 +4762,8 @@
     const batch = document.getElementById('m_batch').checked;
     closeDupSnModal();
     pushHistory();
+    // Nieuwe module: een nog lopende werkklok stopt automatisch.
+    stopRunningWorkClocksInState();
     const uniqueName = nextUniqueName(pendingData.name);
     const id = uid();
     state.modules[id] = { ...pendingData, id, name: uniqueName, updatedAt: nowISO(), repairs: [] };
@@ -4867,6 +4885,9 @@
       if (existing) { showDuplicateSNModal(sn, existing, pendingData); return; }
     }
     pushHistory();
+    // Een nieuwe module betekent dat het werk aan de vorige module klaar is:
+    // een nog lopende werkklok stopt automatisch.
+    stopRunningWorkClocksInState();
     const id = uid();
     state.modules[id] = { ...pendingData, id, updatedAt: nowISO() };
     state.activeId = id;
@@ -7965,8 +7986,9 @@
     save();
     repairModalOverlay.classList.remove('show');
     renderAll();
-    // Nieuwe reparatie toegevoegd: vraag meteen of de werkklok start of stopt.
-    if (m && isNewRepair) openWorkClockDialog(m);
+    // Nieuwe reparatie toegevoegd: alleen de werkklok vragen als die nog niet
+    // loopt. Loopt hij al, dan blijft de klok gewoon doorlopen zonder popup.
+    if (m && isNewRepair && !isWorkClockRunning(m)) openWorkClockDialog(m);
   });
   // ---------- Werkklok-popup (Open / Afgerond / Voeg repair toe) ----------
   const workClockModalOverlay = document.getElementById('workClockModalOverlay');
@@ -8109,8 +8131,8 @@
     }
     save();
     renderAll();
-    // Ook bij sneltoets-reparaties meteen de werkklok vragen.
-    if (m) openWorkClockDialog(m);
+    // Ook bij sneltoets-reparaties de werkklok vragen, tenzij die al loopt.
+    if (m && !isWorkClockRunning(m)) openWorkClockDialog(m);
   }
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
