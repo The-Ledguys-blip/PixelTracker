@@ -1669,7 +1669,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.38 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.39 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2201,7 +2201,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.38 Beta';
+    const BUILD_VERSION = 'V3.0.39 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -4744,8 +4744,8 @@
     save();
     renderAll();
     refreshSessionViews();
-    // Er zijn reparaties bijgekomen: ook hier de werkklok aanbieden, tenzij die al loopt.
-    if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) openWorkClockDialog(existingModule);
+    // Er zijn reparaties bijgekomen: ook hier start de werkklok en verschijnt de popup.
+    if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) startWorkClockAndOpenDialog(existingModule);
     if (batch) {
       document.getElementById('m_sn').value = incrementSerial(document.getElementById('m_sn').value);
       document.getElementById('m_name').focus();
@@ -4776,7 +4776,7 @@
     selected.clear();
     save();
     renderAll();
-    if (!batch) openWorkClockDialog(state.modules[id]);
+    if (!batch) startWorkClockAndOpenDialog(state.modules[id]);
     if (batch) {
       document.getElementById('m_sn').value = incrementSerial(document.getElementById('m_sn').value);
       document.getElementById('m_name').focus();
@@ -4900,9 +4900,9 @@
     previewRepairs = [];
     save();
     renderAll();
-    // Nieuwe module toegevoegd: meteen de werkklok aanbieden. In batchmodus
-    // (scanner) niet onderbreken; daar telt de popup na de laatste scan.
-    if (!batchOn) openWorkClockDialog(state.modules[id]);
+    // Nieuwe module toegevoegd: de werkklok start meteen en de popup verschijnt.
+    // In batchmodus (scanner) niet onderbreken; daar telt de popup na de laatste scan.
+    if (!batchOn) startWorkClockAndOpenDialog(state.modules[id]);
     if (batchOn) {
       document.getElementById('m_sn').value = incrementSerial(sn);
       saveFormMemory();
@@ -8021,12 +8021,30 @@
     ];
     if (openRepairs) parts.push(openRepairs + ' open reparatie' + (openRepairs === 1 ? '' : 's'));
     workClockMetaEl.textContent = parts.join(' · ');
+    // Loopt de klok al (bijv. net gestart na module toevoegen), dan heeft
+    // 'Open' geen functie meer.
+    const openBtn = document.getElementById('workClockOpenBtn');
+    openBtn.disabled = running;
+    openBtn.textContent = running ? 'Loopt al' : 'Open';
+    openBtn.title = running ? 'De werkklok loopt al' : 'Start de werkklok';
   }
 
   function refreshWorkClockViews() {
     renderModuleList(true);
     renderAllModulesTable(true);
     updateWorkClockChip();
+  }
+
+  // Bij het toevoegen van een module start de klok meteen; de popup laat
+  // daarna alleen nog de keuze Afgerond of Voeg repair toe.
+  function startWorkClockAndOpenDialog(module) {
+    if (!module) return;
+    if (startWorkClock(module)) {
+      touchModule(module);
+      save();
+      refreshWorkClockViews();
+    }
+    openWorkClockDialog(module);
   }
 
   function openWorkClockDialog(module) {

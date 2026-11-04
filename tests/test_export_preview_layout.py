@@ -357,13 +357,17 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("if (m && !isWorkClockRunning(m)) openWorkClockDialog(m);", html)
         self.assertIn("function isWorkClockRunning(module)", html)
 
-        # Ook na het aanmaken van een nieuwe module (Toevoegen) verschijnt de popup.
-        self.assertIn("if (!batchOn) openWorkClockDialog(state.modules[id]);", html)
-        self.assertIn("if (!batch) openWorkClockDialog(state.modules[id]);", html)
+        # Ook na het aanmaken van een nieuwe module (Toevoegen) verschijnt de popup,
+        # maar dan start de werkklok meteen.
+        self.assertIn("function startWorkClockAndOpenDialog(module)", html)
+        self.assertIn("if (!batchOn) startWorkClockAndOpenDialog(state.modules[id]);", html)
+        self.assertIn("if (!batch) startWorkClockAndOpenDialog(state.modules[id]);", html)
         self.assertIn(
-            "if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) openWorkClockDialog(existingModule);",
+            "if (newRepairs.length > 0 && !batch && !isWorkClockRunning(existingModule)) startWorkClockAndOpenDialog(existingModule);",
             html,
         )
+        self.assertIn("openBtn.disabled = running;", html)
+        self.assertIn("openBtn.textContent = running ? 'Loopt al' : 'Open';", html)
 
         # Een nieuwe module stopt een nog lopende klok automatisch.
         self.assertEqual(html.count("stopRunningWorkClocksInState();"), 4)
