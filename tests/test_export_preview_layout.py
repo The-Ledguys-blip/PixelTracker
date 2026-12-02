@@ -369,6 +369,11 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("openBtn.disabled = running;", html)
         self.assertIn("openBtn.textContent = running ? 'Loopt al' : 'Open';", html)
 
+        # Pauzeren kan vanuit de werkklok-popup zolang de klok loopt.
+        self.assertIn('id="workClockPauseBtn"', html)
+        self.assertIn("document.getElementById('workClockPauseBtn').hidden = !running;", html)
+        self.assertIn("document.getElementById('workClockPauseBtn').addEventListener('click', () => {", html)
+
         # Afgerond brengt de focus naar het serienummer-veld, zodat de lege
         # voorbeeldpagina verschijnt en de volgende scan direct kan beginnen.
         self.assertIn("snInput.focus();", html)

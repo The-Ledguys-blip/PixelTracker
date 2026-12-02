@@ -1679,7 +1679,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.41 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.42 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2078,11 +2078,13 @@
     <div class="work-clock-meta" id="workClockMeta"></div>
     <div class="work-clock-actions">
       <button type="button" id="workClockOpenBtn" class="primary">Open</button>
+      <button type="button" id="workClockPauseBtn" hidden>Pauze</button>
       <button type="button" id="workClockDoneBtn">Afgerond</button>
       <button type="button" id="workClockAddBtn">Voeg repair toe</button>
     </div>
     <div class="work-clock-hint">
-      <b>Open</b>: start de klok en houdt de reparatie open. <b>Afgerond</b>: stopt de klok, de reparaties zijn klaar.
+      <b>Open</b>: start de klok en houdt de reparatie open. <b>Pauze</b>: stopt de tijd tijdelijk; met <b>Open</b> hervat je.
+      <b>Afgerond</b>: stopt de klok, de reparaties zijn klaar.
       <b>Voeg repair toe</b>: sluit dit venster, de klok blijft lopen.
     </div>
   </div>
@@ -2214,7 +2216,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.41 Beta';
+    const BUILD_VERSION = 'V3.0.42 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -8048,6 +8050,8 @@
     openBtn.disabled = running;
     openBtn.textContent = running ? 'Loopt al' : 'Open';
     openBtn.title = running ? 'De werkklok loopt al' : 'Start de werkklok';
+    // Pauzeren kan alleen terwijl de klok daadwerkelijk loopt.
+    document.getElementById('workClockPauseBtn').hidden = !running;
   }
 
   function refreshWorkClockViews() {
@@ -8057,7 +8061,7 @@
   }
 
   // Bij het toevoegen van een module start de klok meteen; de popup laat
-  // daarna alleen nog de keuze Afgerond of Voeg repair toe.
+  // daarna de keuze Pauze, Afgerond of Voeg repair toe.
   function startWorkClockAndOpenDialog(module) {
     if (!module) return;
     if (startWorkClock(module)) {
@@ -8096,7 +8100,7 @@
       ? 'Werkklok'
       : (running ? fmtClock(elapsed, true) : fmtClock(elapsed, false));
     btn.title = running
-      ? 'Werkklok loopt — klik voor Open / Afgerond / Voeg repair toe'
+      ? 'Werkklok loopt — klik voor Open / Pauze / Afgerond / Voeg repair toe'
       : 'Werkklok — klik om de tijd te starten of te bekijken';
   }
 
@@ -8116,6 +8120,17 @@
     }
     closeWorkClockDialog();
     refreshWorkClockViews();
+  });
+  document.getElementById('workClockPauseBtn').addEventListener('click', () => {
+    const m = workClockDialogModule();
+    // Pauzeren stopt alleen de tijd; de popup blijft open zodat je met Open
+    // weer kunt hervatten of alsnog Afgerond kunt kiezen.
+    if (m && stopWorkClock(m)) {
+      touchModule(m);
+      save();
+    }
+    refreshWorkClockViews();
+    renderWorkClockDialog();
   });
   document.getElementById('workClockDoneBtn').addEventListener('click', () => {
     const m = workClockDialogModule();
