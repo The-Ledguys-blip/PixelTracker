@@ -1679,7 +1679,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.42 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.43 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2083,7 +2083,7 @@
       <button type="button" id="workClockAddBtn">Voeg repair toe</button>
     </div>
     <div class="work-clock-hint">
-      <b>Open</b>: start de klok en houdt de reparatie open. <b>Pauze</b>: stopt de tijd tijdelijk; met <b>Open</b> hervat je.
+      <b>Open</b>: start de klok en houdt de reparatie open. <b>Pauze</b>: stopt de tijd tijdelijk; daarna hervat je met <b>Hervat</b>.
       <b>Afgerond</b>: stopt de klok, de reparaties zijn klaar.
       <b>Voeg repair toe</b>: sluit dit venster, de klok blijft lopen.
     </div>
@@ -2216,7 +2216,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.42 Beta';
+    const BUILD_VERSION = 'V3.0.43 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -2392,6 +2392,7 @@
       running: !!startedAt,
       startedAt,
       totalMs: Math.max(0, Number(raw.totalMs) || 0),
+      paused: !startedAt && !!raw.paused,
       lastDoneAt: raw.lastDoneAt ? String(raw.lastDoneAt) : null,
       entries
     };
@@ -2409,7 +2410,7 @@
       return normalized;
     }
     if (!create) return null;
-    const fresh = { running: false, startedAt: null, totalMs: 0, lastDoneAt: null, entries: [] };
+    const fresh = { running: false, startedAt: null, totalMs: 0, paused: false, lastDoneAt: null, entries: [] };
     module.workClock = fresh;
     return fresh;
   }
@@ -2470,6 +2471,7 @@
     const clock = getWorkClock(module, true);
     if (!clock || clock.running) return false;
     clock.running = true;
+    clock.paused = false;
     clock.startedAt = nowISO();
     return true;
   }
@@ -2494,6 +2496,22 @@
     clock.startedAt = null;
     clock.lastDoneAt = new Date(endedAt).toISOString();
     return true;
+  }
+
+  // Pauzeren is tijdelijk stoppen: de klok blijft "gepauzeerd" zodat de popup
+  // een Hervat-knop kan tonen. Afronden wist die pauzestand weer.
+  function pauseWorkClock(module) {
+    if (!stopWorkClock(module)) return false;
+    const clock = getWorkClock(module, false);
+    if (clock) clock.paused = true;
+    return true;
+  }
+
+  function finishWorkClock(module) {
+    const clock = getWorkClock(module, false);
+    const stopped = stopWorkClock(module);
+    if (clock) clock.paused = false;
+    return stopped || !!clock;
   }
 
   // Telt de gemeten tijd van een tweede database mee bij het samenvoegen.
@@ -4456,7 +4474,7 @@
       m.height || 0,
       m.sn || '',
       (m.repairs || []).filter(isRepairRow).length,
-      m.workClock ? [m.workClock.running ? '1' : '0', m.workClock.totalMs || 0, m.workClock.lastDoneAt || ''].join(':') : '',
+      m.workClock ? [m.workClock.running ? '1' : '0', m.workClock.paused ? '1' : '0', m.workClock.totalMs || 0, m.workClock.lastDoneAt || ''].join(':') : '',
     ].join('~')).join('|') + '::q=' + dbSearchQuery + '::sess=' + (state.activeSessionId || 'all');
   }
 
@@ -8050,8 +8068,12 @@
     openBtn.disabled = running;
     openBtn.textContent = running ? 'Loopt al' : 'Open';
     openBtn.title = running ? 'De werkklok loopt al' : 'Start de werkklok';
-    // Pauzeren kan alleen terwijl de klok daadwerkelijk loopt.
-    document.getElementById('workClockPauseBtn').hidden = !running;
+    // Loopt de klok, dan kun je pauzeren; staat hij gepauzeerd, dan hervatten.
+    const pauseBtn = document.getElementById('workClockPauseBtn');
+    const paused = !running && !!(clock && clock.paused);
+    pauseBtn.hidden = !running && !paused;
+    pauseBtn.textContent = running ? 'Pauze' : 'Hervat';
+    pauseBtn.title = running ? 'Pauzeer de werkklok' : 'Hervat de werkklok';
   }
 
   function refreshWorkClockViews() {
@@ -8123,18 +8145,21 @@
   });
   document.getElementById('workClockPauseBtn').addEventListener('click', () => {
     const m = workClockDialogModule();
-    // Pauzeren stopt alleen de tijd; de popup blijft open zodat je met Open
-    // weer kunt hervatten of alsnog Afgerond kunt kiezen.
-    if (m && stopWorkClock(m)) {
-      touchModule(m);
-      save();
+    if (m) {
+      // Dezelfde knop wisselt: Pauze stopt tijdelijk, Hervat loopt weer door.
+      // De popup blijft open zodat je direct kunt zien wat de klok doet.
+      const changed = isWorkClockRunning(m) ? pauseWorkClock(m) : startWorkClock(m);
+      if (changed) {
+        touchModule(m);
+        save();
+      }
     }
     refreshWorkClockViews();
     renderWorkClockDialog();
   });
   document.getElementById('workClockDoneBtn').addEventListener('click', () => {
     const m = workClockDialogModule();
-    if (m && stopWorkClock(m)) {
+    if (m && finishWorkClock(m)) {
       touchModule(m);
       save();
     }

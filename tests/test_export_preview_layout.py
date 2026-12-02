@@ -369,10 +369,15 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("openBtn.disabled = running;", html)
         self.assertIn("openBtn.textContent = running ? 'Loopt al' : 'Open';", html)
 
-        # Pauzeren kan vanuit de werkklok-popup zolang de klok loopt.
+        # Pauzeren kan vanuit de werkklok-popup zolang de klok loopt; dezelfde
+        # knop wordt Hervat zodra de klok gepauzeerd is.
         self.assertIn('id="workClockPauseBtn"', html)
-        self.assertIn("document.getElementById('workClockPauseBtn').hidden = !running;", html)
+        self.assertIn("function pauseWorkClock(module)", html)
+        self.assertIn("function finishWorkClock(module)", html)
+        self.assertIn("pauseBtn.hidden = !running && !paused;", html)
+        self.assertIn("pauseBtn.textContent = running ? 'Pauze' : 'Hervat';", html)
         self.assertIn("document.getElementById('workClockPauseBtn').addEventListener('click', () => {", html)
+        self.assertIn("paused: !startedAt && !!raw.paused,", html)
 
         # Afgerond brengt de focus naar het serienummer-veld, zodat de lege
         # voorbeeldpagina verschijnt en de volgende scan direct kan beginnen.
@@ -396,7 +401,7 @@ class WorkClockContractTests(unittest.TestCase):
         # Open start de klok, Afgerond stopt hem, en bij afsluiten/openen van
         # de app of database stopt een onderbroken klok automatisch.
         self.assertIn("if (m && startWorkClock(m)) {", html)
-        self.assertIn("if (m && stopWorkClock(m)) {", html)
+        self.assertIn("if (m && finishWorkClock(m)) {", html)
         self.assertIn("window.addEventListener('pagehide', stopAllRunningWorkClocks);", html)
         self.assertIn("window.addEventListener('beforeunload', stopAllRunningWorkClocks);", html)
         self.assertIn("if (stopRunningWorkClocksInState()) save(true);", html)
