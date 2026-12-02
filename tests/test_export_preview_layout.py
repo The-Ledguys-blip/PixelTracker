@@ -374,6 +374,13 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("snInput.focus();", html)
         self.assertIn("snInput.select();", html)
 
+        # Kruisje rechts in het serienummerveld maakt het veld in één klik leeg.
+        self.assertIn('id="m_sn_clear"', html)
+        self.assertIn('class="input-clear-btn"', html)
+        self.assertIn(".input-clear-wrap > input:placeholder-shown + .input-clear-btn { display: none; }", html)
+        self.assertIn("document.getElementById('m_sn_clear').addEventListener('click', () => {", html)
+        self.assertIn("snInput.value = '';\n    saveFormMemory();\n    snInput.focus();", html)
+
         # Een nieuwe module stopt een nog lopende klok automatisch.
         self.assertEqual(html.count("stopRunningWorkClocksInState();"), 4)
 
