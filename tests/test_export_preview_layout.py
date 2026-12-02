@@ -369,6 +369,11 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("openBtn.disabled = running;", html)
         self.assertIn("openBtn.textContent = running ? 'Loopt al' : 'Open';", html)
 
+        # Afgerond brengt de focus naar het serienummer-veld, zodat de lege
+        # voorbeeldpagina verschijnt en de volgende scan direct kan beginnen.
+        self.assertIn("snInput.focus();", html)
+        self.assertIn("snInput.select();", html)
+
         # Een nieuwe module stopt een nog lopende klok automatisch.
         self.assertEqual(html.count("stopRunningWorkClocksInState();"), 4)
 
