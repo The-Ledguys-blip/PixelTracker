@@ -433,6 +433,17 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("pendingNewDatabaseAfterSave = false;\n      // Een (gedeeltelijk) mislukte opslag", html)
         self.assertNotIn("Alle modules en reparaties verwijderen", html)
 
+    def test_recent_file_dialog_names_file_and_keeps_current_option(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        html = (repo_root / "assets" / "pixel_repair_app.html").read_text(encoding="utf-8")
+
+        # De melding noemt de aangeklikte recente file en biedt expliciet de
+        # keuze om op de huidige database door te gaan.
+        self.assertIn('uiConfirm(\'Wil je "\' + item.label + \'" openen?\'', html)
+        self.assertIn('uiConfirm(\'Wil je "\' + loadedName + \'" openen?\'', html)
+        self.assertIn("cancelText: 'Doorgaan op huidige file'", html)
+        self.assertNotIn("Huidige database vervangen", html)
+
 
 if __name__ == "__main__":
     unittest.main()
