@@ -1679,7 +1679,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.45 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.46 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2216,7 +2216,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.45 Beta';
+    const BUILD_VERSION = 'V3.0.46 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -3597,6 +3597,7 @@
     setCurrentDatabasePath('');     // reset pad → volgende opslag opent 'Opslaan als'
     localStorage.removeItem(MANUAL_SAVE_SNAPSHOT_KEY);
     save(true);
+    renderUserDropdown();
     renderAll();
   }
 
@@ -3623,6 +3624,7 @@
     stopRunningWorkClocksInState();
     save(true);
     markManualSaveSnapshot();
+    renderUserDropdown();
     renderAll();
   }
 
@@ -5075,6 +5077,20 @@
       return name === raw.toLowerCase() || initials === raw.toLowerCase();
     });
     return legacyMatch ? legacyMatch.id : null;
+  }
+
+  // Initialen van de ingelogde gebruiker, ook meteen na het openen/herstellen van
+  // een database. Zo komt "Wie" altijd gevuld in nieuwe reparaties terecht.
+  function currentUserInitials() {
+    const users = getUsers();
+    const currentId = normalizeCurrentUserId(state.currentUser, users);
+    const current = currentId ? users.find(u => String(u.id) === String(currentId)) : null;
+    const initials = current ? String(current.initials || '').trim() : '';
+    if (initials) {
+      lastInitials = initials;
+      return initials;
+    }
+    return String(lastInitials || '').trim();
   }
 
   function renderUserList() {
@@ -7986,7 +8002,7 @@
 
     document.getElementById('r_type').value = rep ? rep.type : 'Nieuwe Pixel gezet';
     document.getElementById('r_date').value = rep ? rep.date : todayISO();
-    document.getElementById('r_initials').value = rep ? rep.initials : lastInitials;
+    document.getElementById('r_initials').value = rep ? rep.initials : currentUserInitials();
     document.getElementById('r_status').value = rep ? rep.status : 'Open';
     document.getElementById('r_note').value = rep ? (rep.note || '') : '';
     const color = rep ? rep.color : PALETTE[repairs.length % PALETTE.length];
@@ -8232,7 +8248,7 @@
     const sid = isAllSession(state.activeSessionId) ? undefined : state.activeSessionId;
     pushHistory();
     for (const px of pixels) {
-      const repair = { id: uid(), type, date: todayISO(), initials: lastInitials, status: 'Opgelost', color, note: '', pixels: [px], sessionId: sid, ts: nowISO(), updatedAt: nowISO() };
+      const repair = { id: uid(), type, date: todayISO(), initials: currentUserInitials(), status: 'Opgelost', color, note: '', pixels: [px], sessionId: sid, ts: nowISO(), updatedAt: nowISO() };
       if (m) { m.repairs.push(repair); ensureModuleInActiveSession(m.id); }
       else previewRepairs.push(repair);
       if (sid && repair.id) {
@@ -8286,7 +8302,7 @@
     if (!noteText) { uiAlert('Vul een notitie in.'); return; }
     const m = activeModule();
     const pixels = Array.from(selected).map(k => k.split(',').map(Number));
-    const repair = { id: uid(), type: 'Notitie', date: todayISO(), initials: lastInitials, status: 'Opgelost', color: '#4b5563', note: noteText, pixels, sessionId: isAllSession(state.activeSessionId) ? undefined : state.activeSessionId, ts: nowISO(), updatedAt: nowISO() };
+    const repair = { id: uid(), type: 'Notitie', date: todayISO(), initials: currentUserInitials(), status: 'Opgelost', color: '#4b5563', note: noteText, pixels, sessionId: isAllSession(state.activeSessionId) ? undefined : state.activeSessionId, ts: nowISO(), updatedAt: nowISO() };
     pushHistory();
     if (m) {
       m.repairs.push(repair);
@@ -8663,6 +8679,7 @@
           renderLibraryPresetDropdowns();
           save(true);
           markManualSaveSnapshot();
+          renderUserDropdown();
           renderAll();
         }, { title: 'Database openen', confirmText: 'Openen', cancelText: 'Doorgaan op huidige file', danger: true });
       } catch (err) {
@@ -9038,6 +9055,7 @@
     save(true);
     syncLibraryFromModules();
     renderLibraryPresetDropdowns();
+    renderUserDropdown();
     renderAll();
     refreshSessionViews();
 
@@ -9137,6 +9155,7 @@
         save(true);
         markManualSaveSnapshot();
         if (typeof onComplete === 'function') onComplete();
+        renderUserDropdown();
         renderAll();
       }, { title: 'Recente file openen', confirmText: 'Openen', cancelText: 'Doorgaan op huidige file', danger: true });
     } catch (e) {
@@ -10188,6 +10207,7 @@
     localStorage.removeItem(MANUAL_SAVE_SNAPSHOT_KEY);
     save(true);
     document.getElementById('startupChoiceOverlay').classList.remove('show');
+    renderUserDropdown();
     renderAll(true);
   });
 
@@ -10210,6 +10230,7 @@
     if (stopRunningWorkClocksInState()) save(true);
     markManualSaveSnapshot();
     document.getElementById('startupChoiceOverlay').classList.remove('show');
+    renderUserDropdown();
     renderAll(true);
     showSessionRestoreNotice();
   });

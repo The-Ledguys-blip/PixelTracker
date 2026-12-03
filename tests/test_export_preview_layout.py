@@ -444,6 +444,18 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("cancelText: 'Doorgaan op huidige file'", html)
         self.assertNotIn("Huidige database vervangen", html)
 
+    def test_repair_initials_follow_logged_in_user(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        html = (repo_root / "assets" / "pixel_repair_app.html").read_text(encoding="utf-8")
+
+        # "Wie" wordt altijd bepaald aan de hand van de ingelogde gebruiker, ook
+        # direct na het openen of herstellen van een database.
+        self.assertIn("function currentUserInitials()", html)
+        self.assertIn("document.getElementById('r_initials').value = rep ? rep.initials : currentUserInitials();", html)
+        self.assertEqual(html.count("initials: currentUserInitials(),"), 2)
+        self.assertIn("renderUserDropdown();\n    renderAll(true);", html)
+        self.assertIn("markManualSaveSnapshot();\n    renderUserDropdown();\n    renderAll();", html)
+
 
 if __name__ == "__main__":
     unittest.main()
