@@ -414,6 +414,25 @@ class WorkClockContractTests(unittest.TestCase):
         self.assertIn("<th>Werktijd</th>", html)
         self.assertIn("&#9201; gemeten ${fmtClock(measuredMs)}", html)
 
+    def test_new_empty_database_saves_current_file_first(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        html = (repo_root / "assets" / "pixel_repair_app.html").read_text(encoding="utf-8")
+
+        # 'Nieuwe lege database' is een nieuwe file: eerst de huidige database
+        # opslaan, daarna pas leeg beginnen. Er wordt niets weggegooid.
+        self.assertIn("function startEmptyDatabase()", html)
+        self.assertIn("function databaseHasContent()", html)
+        self.assertIn("if (!databaseHasContent()) {", html)
+        self.assertIn("pendingNewDatabaseAfterSave = true;", html)
+        self.assertIn("exportDatabaseJson(name, 'save');", html)
+        self.assertIn("exportDatabaseJson('', 'save_as');", html)
+        self.assertIn("if (pendingNewDatabaseAfterSave) {", html)
+        self.assertIn("pendingNewDatabaseAfterSave = false;\n      startEmptyDatabase();", html)
+
+        # Bij annuleren van de opslag blijft de huidige database staan.
+        self.assertIn("pendingNewDatabaseAfterSave = false;\n      // Een (gedeeltelijk) mislukte opslag", html)
+        self.assertNotIn("Alle modules en reparaties verwijderen", html)
+
 
 if __name__ == "__main__":
     unittest.main()

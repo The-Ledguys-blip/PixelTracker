@@ -51,4 +51,4 @@ if (-not $Iscc) {
 }
 
 & $Iscc installer\PixelTracker-Windows.iss
-Write-Host "Installer gereed: dist\PixelTracker_V3.0.43_Beta_Windows11_Setup.exe"
+Write-Host "Installer gereed: dist\PixelTracker_V3.0.44_Beta_Windows11_Setup.exe"

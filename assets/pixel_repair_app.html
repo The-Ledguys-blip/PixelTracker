@@ -1679,7 +1679,7 @@
 <header class="app-header">
   <h1>PixelTracker</h1>
   <div class="header-meta">
-    <span id="buildVersionBadge" class="build-badge">Build V3.0.43 Beta</span>
+    <span id="buildVersionBadge" class="build-badge">Build V3.0.44 Beta</span>
     <span class="save-status" title="Opslagstatus">
       <span id="currentSaveStatusDot" class="save-status-dot unsaved" aria-hidden="true"></span>
       <span id="currentSaveName" class="hint" style="margin:0; white-space:nowrap;">Bestand: nog niet opgeslagen</span>
@@ -2216,7 +2216,7 @@
 (function() {
   const STORAGE_KEY = 'pixelRepairApp_v2';
   // Bump this on every release update (V2.1, V2.2, V2.3, ...).
-    const BUILD_VERSION = 'V3.0.43 Beta';
+    const BUILD_VERSION = 'V3.0.44 Beta';
   const MANUAL_SAVE_SNAPSHOT_KEY = 'pixelRepairApp_lastManualSaveSnapshot_v1';
   const RECENT_FILES_KEY = 'pixelRepairApp_recentFiles_v1';
   const CURRENT_SAVE_NAME_KEY = 'pixelRepairApp_currentSaveName_v1';
@@ -3546,6 +3546,8 @@
         pendingCloseAfterSaveAs = false;
         window.__pixelTrackerCloseDecision = 'cancel';
       }
+      // Geannuleerde opslag vóór een nieuwe lege database → niets verwijderen.
+      pendingNewDatabaseAfterSave = false;
       // Een (gedeeltelijk) mislukte opslag mag nooit een eerder geparkeerde
       // "Opslaan en openen"-load achterlaten die bij een latere opslag ineens start.
       pendingAfterSaveLoad = null;
@@ -3567,10 +3569,36 @@
       pendingAfterSaveLoad = null;
       applyLoadedDatabase(job.parsed, job.path);
     }
+    // Na een succesvolle opslag van de huidige database → begin met een lege file.
+    if (pendingNewDatabaseAfterSave) {
+      pendingNewDatabaseAfterSave = false;
+      startEmptyDatabase();
+    }
   };
 
   // Parkeert de te openen database totdat een eventuele "Opslaan en openen" klaar is.
   let pendingAfterSaveLoad = null;
+  // Parkeert het starten van een lege database tot de huidige file is opgeslagen.
+  let pendingNewDatabaseAfterSave = false;
+
+  function databaseHasContent() {
+    return Object.keys(state.modules || {}).length > 0 ||
+      (state.sessions || []).length > 0 ||
+      (state.users || []).length > 0;
+  }
+
+  // Start een nieuwe lege database. De huidige file is dan al opgeslagen (of er
+  // was niets om te bewaren), dus er wordt niets weggegooid.
+  function startEmptyDatabase() {
+    pushHistory();
+    state = { activeId: null, modules: {}, sessions: [], activeSessionId: null, users: [], currentUser: null };
+    selected.clear();
+    setCurrentSaveName('');        // reset bestandsnaam → rood bolletje + "nog niet opgeslagen"
+    setCurrentDatabasePath('');     // reset pad → volgende opslag opent 'Opslaan als'
+    localStorage.removeItem(MANUAL_SAVE_SNAPSHOT_KEY);
+    save(true);
+    renderAll();
+  }
 
   function applyLoadedDatabase(parsed, path) {
     window.__pixelTrackerDbgMark('applyLoadedDatabase');
@@ -8646,17 +8674,20 @@
   });
 
   document.getElementById('menuNewDb').addEventListener('click', () => {
-    uiConfirm('Alle modules en reparaties verwijderen en met een lege database starten? Sla eerst op via "Database opslaan" als je dit wilt bewaren.', () => {
-      pushHistory();
-      state = { activeId: null, modules: {}, sessions: [], activeSessionId: null, users: [], currentUser: null };
-      selected.clear();
-      setCurrentSaveName('');        // reset bestandsnaam → rood bolletje + "nog niet opgeslagen"
-      setCurrentDatabasePath('');     // reset pad → volgende opslag opent 'Opslaan als'
-      localStorage.removeItem(MANUAL_SAVE_SNAPSHOT_KEY);
-      save(true);
-      renderAll();
-      closeFileMenu();
-    }, { title: 'Nieuwe database', confirmText: 'Openen', danger: true });
+    closeFileMenu();
+    // Een lege database is gewoon een nieuwe file: eerst de huidige database
+    // opslaan, daarna pas leeg beginnen. Zo wordt er nooit iets weggegooid.
+    if (!databaseHasContent()) {
+      startEmptyDatabase();
+      return;
+    }
+    pendingNewDatabaseAfterSave = true;
+    const name = String(currentSaveName || '').trim();
+    if (name && name !== 'nog niet opgeslagen') {
+      exportDatabaseJson(name, 'save');
+    } else {
+      exportDatabaseJson('', 'save_as');
+    }
   });
 
   // === PTDB samenvoegen =================================================
